@@ -1,4 +1,5 @@
 use crate::impl_real_scalar;
+use crate::impl_sqrt;
 use num_traits::{One, Zero};
 use std::ops::{Add, AddAssign, Div, DivAssign, Mul, MulAssign, Neg, Sub, SubAssign};
 
@@ -85,3 +86,8 @@ where
 
 // Instantiate HasNorm and HasConj for standard primitive floating-point types (f64, f32)
 impl_real_scalar!(f64, f32);
+
+pub trait Sqrt {
+    fn sqrt(&self) -> f64;
+}
+impl_sqrt!(f64, f32);

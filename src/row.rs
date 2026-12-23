@@ -1,7 +1,9 @@
-use crate::traits::Scalar;
+use crate::traits::{Scalar, Sqrt};
+use crate::utils::dot_product;
 use crate::{impl_forward_ref_assign_op, impl_forward_ref_binop, impl_forward_ref_binop_scalar};
 use derive_more::{Deref, DerefMut};
-use std::fmt::Display;
+use std::fmt;
+use std::fmt::{Debug, Display};
 use std::ops::{Add, AddAssign, DivAssign, Mul, MulAssign, Sub, SubAssign};
 use thiserror::Error;
 
@@ -22,9 +24,29 @@ use thiserror::Error;
 /// let row = Row::new(vec![1.0, 2.0, 3.0]);
 /// assert_eq!(row[0], 1.0);
 /// ```
-#[derive(Clone, Debug, Deref, DerefMut)]
+#[derive(Clone, Deref, DerefMut)]
 pub struct Row<T = f64> {
     pub row_elems: Vec<T>,
+}
+
+impl<T: Display> Display for Row<T> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "[")?;
+
+        for (i, elem) in self.row_elems.iter().enumerate() {
+            if i > 0 {
+                write!(f, " ")?;
+            }
+            write!(f, "{elem}")?;
+        }
+
+        write!(f, "]")
+    }
+}
+impl<T: fmt::Debug> fmt::Debug for Row<T> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        self.row_elems.fmt(f)
+    }
 }
 
 impl<T> Row<T> {
@@ -267,33 +289,6 @@ where
         }
     }
 }
-
-impl<T: Display> Display for Row<T> {
-    /// Formats the row for display.
-    ///
-    /// The elements of the row are displayed within square brackets,
-    /// separated by commas.
-    ///
-    /// # Examples
-    ///
-    /// ```
-    /// use linrow::row::Row;
-    ///
-    /// let row = Row::new(vec![1.0, 2.0, 3.0]);
-    /// assert_eq!(format!("{}", row), "[1,2,3]");
-    /// ```
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "[")?; // Start the bracket
-        for (i, col) in self.row_elems.iter().enumerate() {
-            if i > 0 {
-                write!(f, ",")?; // Add comma before all but the first element
-            }
-            write!(f, "{}", col)?; // Write the number directly to the buffer
-        }
-        write!(f, "]") // End the bracket
-    }
-}
-
 impl<T> IntoIterator for Row<T> {
     type Item = T;
     type IntoIter = std::vec::IntoIter<Self::Item>;
@@ -350,6 +345,12 @@ impl<T: PartialEq> PartialEq for Row<T> {
 }
 
 impl<T: Eq> Eq for Row<T> {}
+
+impl<T: Scalar + Sqrt> Row<T> {
+    pub fn norm(&self) -> f64 {
+        dot_product(self, self).unwrap().sqrt()
+    }
+}
 
 #[cfg(test)]
 mod tests {

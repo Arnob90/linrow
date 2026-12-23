@@ -166,3 +166,16 @@ macro_rules! impl_real_scalar {
         )*
     };
 }
+#[macro_export]
+macro_rules! impl_sqrt {
+    ($($t:ty),*) => {
+        $(
+            impl Sqrt for $t {
+                #[inline(always)]
+                fn sqrt(&self) -> f64 {
+                    <$t>::sqrt(*self).into()
+                }
+            }
+        )*
+    };
+}

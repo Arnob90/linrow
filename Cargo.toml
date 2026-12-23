@@ -1,6 +1,6 @@
 [package]
 name = "linrow"
-version = "2.9.1"
+version = "2.9.2"
 edition = "2024"
 description = "A matrix row reduction library"
 license = "MIT"

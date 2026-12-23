@@ -9,7 +9,7 @@ use crate::traits::Scalar;
 use crate::{impl_forward_ref_binop, impl_forward_ref_binop_scalar};
 use num_traits::{One, Zero};
 use rayon::prelude::*;
-use std::fmt::Display;
+use std::fmt::{Debug, Display};
 use std::ops::{Add, Index, IndexMut, Mul, Sub};
 use thiserror::Error;
 
@@ -29,12 +29,12 @@ use thiserror::Error;
 /// ];
 /// let matrix = Matrix::new(matrix_data).unwrap();
 /// ```
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Clone, PartialEq)]
 pub struct Matrix<T = f64> {
     rows: Vec<Row<T>>,
 }
 
-impl<T: Display> Display for Matrix<T> {
+impl<T: Debug> Debug for Matrix<T> {
     /// Formats the matrix for display.
     ///
     /// Each row is displayed on a single line, and rows are separated by commas.
@@ -58,9 +58,29 @@ impl<T: Display> Display for Matrix<T> {
             if i > 0 {
                 write!(f, ",")?;
             }
-            write!(f, "{}", row)?; // This calls Row's Display directly
+            write!(f, "{:?}", row)?; // This calls Row's Display directly
         }
         write!(f, "]")
+    }
+}
+
+impl<T> Display for Matrix<T>
+where
+    T: Display,
+{
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let mut total = "[".to_string();
+        for row in &self.rows {
+            let row_str = row.to_string();
+            let req: &str = &row_str[1..row_str.len() - 1];
+            let req_with_line = req.to_owned() + "\n";
+            total += &req_with_line;
+        }
+        if !self.rows.is_empty() {
+            total.remove(total.len() - 1);
+        }
+        total += "]";
+        write!(f, "{total}")
     }
 }
 
@@ -871,5 +891,55 @@ mod tests {
         let identity = def_matrix![[1.0, 0.0], [0.0, 1.0],].unwrap();
 
         assert_eq!(result, identity);
+    }
+    #[test]
+    fn debug_empty_matrix() {
+        let matrix = Matrix::<f64>::new(vec![]).unwrap();
+
+        assert_eq!(format!("{:?}", matrix), "[]");
+    }
+
+    #[test]
+    fn debug_single_row_matrix() {
+        let matrix = Matrix::new(vec![vec![1.0, 2.0, 3.0]]).unwrap();
+
+        assert_eq!(format!("{:?}", matrix), "[[1.0, 2.0, 3.0]]");
+    }
+
+    #[test]
+    fn debug_multiple_rows() {
+        let matrix = Matrix::new(vec![vec![1.0, 2.0], vec![3.0, 4.0]]).unwrap();
+
+        assert_eq!(format!("{:?}", matrix), "[[1.0, 2.0],[3.0, 4.0]]");
+    }
+
+    #[test]
+    fn display_empty_matrix() {
+        let matrix = Matrix::<f64>::new(vec![]).unwrap();
+
+        assert_eq!(format!("{}", matrix), "[]");
+    }
+
+    #[test]
+    fn display_single_row() {
+        let matrix = Matrix::new(vec![vec![1.0, 2.0, 3.0]]).unwrap();
+
+        assert_eq!(format!("{}", matrix), "[1.0 2.0 3.0]");
+    }
+
+    #[test]
+    fn display_multiple_rows() {
+        let matrix = Matrix::new(vec![vec![1.0, 2.0], vec![3.0, 4.0], vec![5.0, 6.0]]).unwrap();
+
+        assert_eq!(format!("{}", matrix), "[1.0 2.0\n3.0 4.0\n5.0 6.0]");
+    }
+
+    #[test]
+    fn debug_and_display_are_different() {
+        let matrix = Matrix::new(vec![vec![1, 2], vec![3, 4]]).unwrap();
+
+        assert_eq!(format!("{:?}", matrix), "[[1, 2],[3, 4]]");
+
+        assert_eq!(format!("{}", matrix), "[1 2\n3 4]");
     }
 }
